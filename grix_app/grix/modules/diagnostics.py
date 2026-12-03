@@ -864,7 +864,7 @@ def check_disk_space() -> CheckResult:
     """Check disk usage on key mount points and home cache directories."""
     import os
 
-    rc, out, err = _run(["df", "-h", "--output=target,pcent,avail", "/"])
+    rc, out, err = _run(["df", "-h", "--output=target,pcent,avail,fstype", "/"])
     if rc != 0:
         return CheckResult(
             id="disk",
@@ -877,15 +877,30 @@ def check_disk_space() -> CheckResult:
     lines = out.splitlines()
     pct = 0
     avail = "unknown"
+    target = ""
+    filesystem_type = ""
     if len(lines) >= 2:
         parts = lines[1].split()
-        if len(parts) >= 3:
+        if len(parts) >= 4:
+            target = parts[0]
             pct_str = parts[1].rstrip("%")
             avail = parts[2]
+            filesystem_type = parts[3].lower()
             try:
                 pct = int(pct_str)
             except ValueError:
                 pct = 0
+
+    if filesystem_type.startswith("fuse") or target.startswith("/tmp/.mount_"):
+        return CheckResult(
+            id="disk",
+            title="Disk Space",
+            status=Status.UNKNOWN,
+            summary=(
+                "Disk-space checking was skipped for a read-only FUSE "
+                "mount; its 100% usage does not indicate a full disk."
+            ),
+        )
 
     fixes = []
     home = os.path.expanduser("~")

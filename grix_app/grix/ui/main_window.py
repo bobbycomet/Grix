@@ -166,5 +166,17 @@ class MainWindow(QMainWindow):
         self.navigate("academy")
         self.academy_panel.open_lesson(track_id, lesson_id)
 
+    def wait_for_background_workers(self) -> None:
+        """Let active workers finish before the application exits."""
+        workers = (
+            self.sentinel_panel.scan_worker,
+            self.sentinel_panel.fix_worker,
+            self.sentinel_panel.timeline_panel.worker,
+            self.settings_panel._sysinfo_panel._worker,
+        )
+        for worker in workers:
+            if worker is not None and worker.isRunning():
+                worker.wait()
+
     def _apply_styles(self) -> None:
         self.setStyleSheet(GLOBAL_STYLESHEET)

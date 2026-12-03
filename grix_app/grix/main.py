@@ -88,6 +88,7 @@ class GrixApplication:
         self._schedule_timer.setInterval(60_000)  # 1 minute in ms
         self._schedule_timer.timeout.connect(self._check_auto_scan)
         self._schedule_timer.start()
+        self.app.aboutToQuit.connect(self._shutdown)
 
     # -- Tray icon -----------------------------------------------------------
 
@@ -208,6 +209,11 @@ class GrixApplication:
                 QSystemTrayIcon.MessageIcon.Information,
                 3000,
             )
+
+    def _shutdown(self) -> None:
+        """Wait for app-owned workers before the AppImage mount is released."""
+        self._schedule_timer.stop()
+        self.window.wait_for_background_workers()
 
     def run(self) -> int:
         self.window.show()
