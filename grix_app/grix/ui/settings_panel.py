@@ -727,7 +727,11 @@ class SettingsPanel(QWidget):
         import subprocess
         os.makedirs(plugins.USER_PLUGIN_DIR, exist_ok=True)
         try:
-            subprocess.Popen(["xdg-open", plugins.USER_PLUGIN_DIR])
+            subprocess.Popen(
+                ["xdg-open", plugins.USER_PLUGIN_DIR],
+                cwd=plugins.USER_PLUGIN_DIR,
+                close_fds=True,
+            )
         except (OSError, FileNotFoundError):
             QMessageBox.information(
                 self, "Plugins Folder",
