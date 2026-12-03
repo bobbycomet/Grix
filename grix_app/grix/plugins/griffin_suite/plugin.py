@@ -119,6 +119,18 @@ def _parse_fix(data: dict) -> Fix | None:
         return None
 
 
+def _is_appimage_mount_capacity_warning(data: dict) -> bool:
+    """AppImage FUSE mounts are read-only and report 100% space/inodes used."""
+    title = str(data.get("title", "")).strip()
+    return (
+        title.startswith("/tmp/.mount_")
+        and title.endswith((
+            " is 100% full (inodes)",
+            " is 100% full (space)",
+        ))
+    )
+
+
 def _parse_status_file(component_key: str, path: str) -> list[CheckResult]:
     try:
         with open(path, "r") as f:
@@ -134,6 +146,8 @@ def _parse_status_file(component_key: str, path: str) -> list[CheckResult]:
     results = []
     for item in data:
         if not isinstance(item, dict):
+            continue
+        if _is_appimage_mount_capacity_warning(item):
             continue
         try:
             fixes = [
